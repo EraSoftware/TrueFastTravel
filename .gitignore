@@ -1,0 +1,22 @@
+# Generated files and local research
+/build/
+/dist/
+/map-research/
+/.venv/
+/.data/
+__pycache__/
+*.asi
+*.dll
+*.exe
+*.pdb
+*.obj
+*.lib
+*.exp
+*.zip
+TrueFastTravel.ini
+*-test-progress.ini
+# Superseded local Luau prototype (not part of the native public release)
+/truefasttravel/
+/requirements-dev.txt
+/tests/test_*.py
+/tools/estimate_centers.py

@@ -1,0 +1,51 @@
+{
+  "source": "https://map.stateofleonida.net/proxy.php",
+  "note": "Search hints require ground, water, exterior and clearance checks. No road requirement. Grassrivers anchor allows a user-approved outdoor adjustment of up to 8m in 0.11.1.",
+  "seeds": [
+    {
+      "region": "leonida_keys",
+      "id": "L2936",
+      "name": "Parking Lot, Key Lento",
+      "x": -2432.616084046878,
+      "y": -5708.488623088659
+    },
+    {
+      "region": "vice_city",
+      "id": "L2576",
+      "name": "RON Gas Station, Little Cuba, Vice City",
+      "x": -1056.7125,
+      "y": 202.56225
+    },
+    {
+      "region": "port_gellhorn",
+      "id": "L1541",
+      "name": "Arrow Gas Station, I-404, Port Gellhorn",
+      "x": -6342.607980508734,
+      "y": 3515.346761433349
+    },
+    {
+      "region": "mount_kalaga",
+      "id": "L4794",
+      "name": "Redshaw's Gas Station, Forest Mill Rd, Lummox County",
+      "x": -3143.9513601176886,
+      "y": 6979.863900294223
+    },
+    {
+      "region": "grassrivers",
+      "id": null,
+      "name": "User-selected Grassrivers point",
+      "x": -4069.625,
+      "y": -2362.625,
+      "exact_xy": false,
+      "source": "User-provided coordinate",
+      "max_adjustment_m": 8
+    },
+    {
+      "region": "ambrosia",
+      "id": "L406",
+      "name": "Xero Gas Station, US-35, Ambrosia",
+      "x": -2667.237932742518,
+      "y": 4148.835678313318
+    }
+  ]
+}

@@ -1,0 +1,256 @@
+{
+  "sources": [
+    "https://map.stateofleonida.net/proxy.php",
+    "https://map.stateofleonida.net/data/screenshots.json"
+  ],
+  "method": "Midpoint of regional sample XY bounding box, rounded to 100 map units.",
+  "limitations": "Name/tag-selected landmark samples are uneven and incomplete. These are approximate centers of sampled extents, not polygon centroids or verified safe spawns. Key Lento plus Keys-tagged screenshots stand in for the Keys; Kalaga-name records plus Mount Kalaga screenshots stand in for the park. Map XY alignment to the game still requires a live check. X is longitude, Y is latitude in the map data.",
+  "regions": [
+    {
+      "id": "leonida_keys",
+      "name": "Leonida Keys",
+      "x": -3100,
+      "y": -6200,
+      "sample_count": 306,
+      "landmark_name_filters": [
+        "Key Lento"
+      ],
+      "screenshot_tags": [
+        "Leonida Keys"
+      ],
+      "sample_bounds": {
+        "xmin": -4428,
+        "xmax": -1791.0715,
+        "ymin": -7612,
+        "ymax": -4768.648502774427
+      },
+      "extent_markers": [
+        {
+          "id": "L825",
+          "name": "Lento Causeway, Key Lento",
+          "x": -2292.5326331007764,
+          "y": -4768.648502774427
+        },
+        {
+          "id": "L826",
+          "name": "North Key Lento Bridge, Key Lento",
+          "x": -1791.0715,
+          "y": -5146.9715
+        },
+        {
+          "id": "screenshots_001",
+          "name": "Leonida Keys",
+          "x": -4428,
+          "y": -7612
+        }
+      ]
+    },
+    {
+      "id": "vice_city",
+      "name": "Vice City",
+      "x": -900,
+      "y": 200,
+      "sample_count": 2105,
+      "landmark_name_filters": [
+        "Vice City"
+      ],
+      "screenshot_tags": [
+        "Vice City"
+      ],
+      "sample_bounds": {
+        "xmin": -3814.5,
+        "xmax": 2016.7200510738778,
+        "ymin": -2813.6142660432743,
+        "ymax": 3157.179186927915
+      },
+      "extent_markers": [
+        {
+          "id": "L2465",
+          "name": "?, Peacock Estates, Vice City",
+          "x": -1086.737369317465,
+          "y": -2813.6142660432743
+        },
+        {
+          "id": "L2628",
+          "name": "Y Vice City, Washington Beach, Vice Beach",
+          "x": 2016.7200510738778,
+          "y": 1630.1888002683115
+        },
+        {
+          "id": "L2821",
+          "name": "?, Vice City",
+          "x": 1198.3378124691772,
+          "y": 3157.179186927915
+        },
+        {
+          "id": "screenshots_024",
+          "name": "Vice City International Airport",
+          "x": -3814.5,
+          "y": -413
+        }
+      ]
+    },
+    {
+      "id": "port_gellhorn",
+      "name": "Port Gellhorn",
+      "x": -6600,
+      "y": 3600,
+      "sample_count": 340,
+      "landmark_name_filters": [
+        "Port Gellhorn"
+      ],
+      "screenshot_tags": [
+        "Port Gellhorn"
+      ],
+      "sample_bounds": {
+        "xmin": -7929.838337256229,
+        "xmax": -5327.5,
+        "ymin": 2207.386425377941,
+        "ymax": 4963.866120203194
+      },
+      "extent_markers": [
+        {
+          "id": "L1002",
+          "name": "?, Port Gellhorn",
+          "x": -7929.838337256229,
+          "y": 4079.9261966617164
+        },
+        {
+          "id": "L1069",
+          "name": "\"Corkscrew Hill\", Port Gellhorn",
+          "x": -5986.920831205317,
+          "y": 2207.386425377941
+        },
+        {
+          "id": "L1127",
+          "name": "Draper Island Bridge, Port Gellhorn",
+          "x": -6532.109257878062,
+          "y": 4963.866120203194
+        },
+        {
+          "id": "screenshots_025",
+          "name": "Starlet Motel",
+          "x": -5327.5,
+          "y": 3539.5
+        }
+      ]
+    },
+    {
+      "id": "mount_kalaga",
+      "name": "Mount Kalaga National Park",
+      "x": -3600,
+      "y": 6500,
+      "sample_count": 10,
+      "landmark_name_filters": [
+        "Kalaga"
+      ],
+      "screenshot_tags": [
+        "Mount Kalaga"
+      ],
+      "sample_bounds": {
+        "xmin": -4844,
+        "xmax": -2279.75,
+        "ymin": 5468,
+        "ymax": 7531.191245192652
+      },
+      "extent_markers": [
+        {
+          "id": "L1920",
+          "name": "Kalaga River, Lummox County",
+          "x": -2436.3770224625414,
+          "y": 7531.191245192652
+        },
+        {
+          "id": "screenshots_037",
+          "name": "Helicopter",
+          "x": -2279.75,
+          "y": 6232.5
+        },
+        {
+          "id": "screenshots_039",
+          "name": "Canyon",
+          "x": -4844,
+          "y": 5468
+        }
+      ]
+    },
+    {
+      "id": "grassrivers",
+      "name": "Grassrivers",
+      "x": -4500,
+      "y": -2700,
+      "sample_count": 6,
+      "landmark_name_filters": [
+        "Grassrivers"
+      ],
+      "screenshot_tags": [
+        "Grassrivers"
+      ],
+      "sample_bounds": {
+        "xmin": -6308.575,
+        "xmax": -2674.9439043904918,
+        "ymin": -4755.176428962899,
+        "ymax": -671.298
+      },
+      "extent_markers": [
+        {
+          "id": "L625",
+          "name": "Grassrivers Visitor Center, Mariana County",
+          "x": -2674.9439043904918,
+          "y": -4755.176428962899
+        },
+        {
+          "id": "L6222",
+          "name": "Pay 'N' Spray, Grassrivers",
+          "x": -6308.575,
+          "y": -671.298
+        }
+      ]
+    },
+    {
+      "id": "ambrosia",
+      "name": "Ambrosia",
+      "x": -3000,
+      "y": 4100,
+      "sample_count": 265,
+      "landmark_name_filters": [
+        "Ambrosia"
+      ],
+      "screenshot_tags": [
+        "Ambrosia"
+      ],
+      "sample_bounds": {
+        "xmin": -4255.1975,
+        "xmax": -1680.5,
+        "ymin": 2652.4618342174663,
+        "ymax": 5626.186256058589
+      },
+      "extent_markers": [
+        {
+          "id": "L472",
+          "name": "Waste Transfer Services, Ambrosia",
+          "x": -2364.096027619637,
+          "y": 2652.4618342174663
+        },
+        {
+          "id": "L1848",
+          "name": "\"Ambrosia Hill\", Kelly County",
+          "x": -3450.3187964466424,
+          "y": 5626.186256058589
+        },
+        {
+          "id": "L3330",
+          "name": "?, Ambrosia",
+          "x": -4255.1975,
+          "y": 4326.953
+        },
+        {
+          "id": "screenshots_029",
+          "name": "Ambrosia",
+          "x": -1680.5,
+          "y": 3377
+        }
+      ]
+    }
+  ]
+}

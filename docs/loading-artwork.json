@@ -1,0 +1,74 @@
+{
+  "source": "Local game data/ttdb/ui/ttdb_ui.ttpf; read only at runtime; no game images bundled",
+  "selection": "17 clean scenic base-game UI photographs, inspected at full resolution; all app/gallery screenshots removed. Not original loading-screen illustrations.",
+  "textures": [
+    {
+      "key": "0x498ca574883376c",
+      "scene": "Pool courtyard"
+    },
+    {
+      "key": "0x6a491a1c9ca73bb",
+      "scene": "Port waterfront"
+    },
+    {
+      "key": "0x1eea6824e6e3537d",
+      "scene": "Grassrivers roadside"
+    },
+    {
+      "key": "0x2ab4e461c0b0bca7",
+      "scene": "Neon motel"
+    },
+    {
+      "key": "0x3d52cbe8a03debd6",
+      "scene": "Marina"
+    },
+    {
+      "key": "0x50cdb368c2d71ab5",
+      "scene": "Resort pool"
+    },
+    {
+      "key": "0x564f63d7982e0992",
+      "scene": "City skyline"
+    },
+    {
+      "key": "0x5c49c6485abcf013",
+      "scene": "Bayfront"
+    },
+    {
+      "key": "0x703d5ca2af9af967",
+      "scene": "Palm-lined street"
+    },
+    {
+      "key": "0x7ef80f4e1f124566",
+      "scene": "Motel sign"
+    },
+    {
+      "key": "0xa41b5e68f605c792",
+      "scene": "Roadside diner"
+    },
+    {
+      "key": "0xb89ff97cdaa816c0",
+      "scene": "Motel"
+    },
+    {
+      "key": "0xbf066ca60b725947",
+      "scene": "Waterfront home"
+    },
+    {
+      "key": "0xc4341adbf2c2f001",
+      "scene": "Island waterway"
+    },
+    {
+      "key": "0xc864d7137e627fbb",
+      "scene": "Waterfront neighborhood"
+    },
+    {
+      "key": "0xda7540fc4238d14c",
+      "scene": "Neighborhood garage"
+    },
+    {
+      "key": "0xfd7101dc7b38e293",
+      "scene": "Grassrivers visitor center"
+    }
+  ]
+}

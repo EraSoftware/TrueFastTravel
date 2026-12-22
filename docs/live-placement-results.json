@@ -1,0 +1,43 @@
+{
+  "version": "0.7.0",
+  "source": "Local VISE gameplay log",
+  "positions": [
+    {
+      "region": "Leonida Keys",
+      "x": -2344.816895,
+      "y": -5712.261719,
+      "z": 2.233542
+    },
+    {
+      "region": "Vice City",
+      "x": -1060.34375,
+      "y": 102.101562,
+      "z": 2.012497
+    },
+    {
+      "region": "Grassrivers",
+      "x": -4101.791992,
+      "y": -2265.505371,
+      "z": 31.965883
+    },
+    {
+      "region": "Ambrosia",
+      "x": -2790.836182,
+      "y": 4136.66748,
+      "z": 22.650793
+    },
+    {
+      "region": "Port Gellhorn",
+      "x": -6541.921875,
+      "y": 3704.757812,
+      "z": 6.022355
+    },
+    {
+      "region": "Mount Kalaga National Park",
+      "x": -3113.716309,
+      "y": 7013.168945,
+      "z": 137.911896
+    }
+  ],
+  "note": "Positions accepted by live engine checks. Visual review still needed; missing regions remain pending."
+}
