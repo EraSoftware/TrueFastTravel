@@ -1,5 +1,7 @@
 # TrueFastTravel — 0.1 ALPHA
 
+[Download 0.1 ALPHA](https://github.com/EraSoftware/TrueFastTravel/releases/tag/v0.1-alpha) | [Installation](#installation) | [Source code](src)
+
 A native Windows x64 **VISE ASI mod for game build 1.0.2.1** that adds regional fast travel through the pause map. Source code, tests, and build instructions are included.
 
 **First public alpha.** The tested setup is **LarpMoreBetter 0.8.1 with VISE 0.9.5**. Other builds and loaders are unverified. Several native and UI layouts are specific to game build 1.0.2.1.
