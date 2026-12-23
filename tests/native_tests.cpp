@@ -9,6 +9,65 @@ vise_tick_fn registeredTick=nullptr;
 void* registeredUser=nullptr;
 vise::Vec3 position{tft::regions[0].x,tft::regions[0].y,5.f};
 int creations=0,updates=0,probes=0,unexpectedCalls=0;
+int spriteChanges=0;
+int missingBlip=0,labelApplications=0,removals=0;
+bool existenceUnavailable=false,labelFailure=false;
+std::array<uint32_t,6> lastLabels{};
+uint32_t expectedMarkerStyle=tft::MarkerIcon::stockStyle;
+struct IconHost {int sprites=0,styles=0,rows=0,texts=0;bool failSprite=false,failStyle=false,failRow=false;};
+vise_status_t VISE_CALL add_sprite(void* ctx,const vise_gameui_map_sprite_v1* image,uint32_t* result){
+    auto& h=*static_cast<IconHost*>(ctx);++h.sprites;
+    CHECK(image->width==128&&image->height==128&&image->rgba&&image->image_path==nullptr);
+    CHECK(image->shape==VISE_GAMEUI_MAP_SPRITE_FRAME_NONE);
+    CHECK(image->rgba[3]==0); // The map must remain visible outside the sign.
+    size_t visible=0;
+    for(size_t i=3;i<128*128*4;i+=4) visible+=image->rgba[i]>128;
+    CHECK(visible>1000&&visible<15000);
+    *result=77;return h.failSprite?VISE_ERR_UNAVAILABLE:VISE_OK;
+}
+vise_status_t VISE_CALL add_style(void* ctx,const vise_gameui_map_style_v1* look,uint32_t* result){
+    auto& h=*static_cast<IconHost*>(ctx);++h.styles;
+    CHECK(look->parent_style==tft::MarkerIcon::stockStyle&&look->sprite==77);
+    // Retain the custom category AND an explicit parent: zero parent makes
+    // VISE ask stock visibility sets about an unknown custom style hash.
+    CHECK(look->flags==VISE_GAMEUI_MAP_STYLE_CATEGORY&&look->category==99);
+    *result=88;return h.failStyle?VISE_ERR_UNAVAILABLE:VISE_OK;
+}
+vise_status_t VISE_CALL remove_icon(void*,uint32_t){return VISE_OK;}
+vise_status_t VISE_CALL add_row(void* ctx,const vise_gameui_map_row_v1* row,uint32_t* result){
+    auto& h=*static_cast<IconHost*>(ctx);++h.rows;
+    CHECK(std::string_view(row->label)=="Travel Point"&&row->parent==0);
+    *result=99;return h.failRow?VISE_ERR_UNAVAILABLE:VISE_OK;
+}
+vise_status_t VISE_CALL set_text(void* ctx,uint32_t hash,const char* text){
+    auto& h=*static_cast<IconHost*>(ctx);++h.texts;
+    bool found=false;
+    for(std::size_t i=0;i<6;++i) found|=hash==tft::MarkerLabels::key(i);
+    CHECK(found&&std::string_view(text)=="Travel Point");return VISE_OK;
+}
+vise_gameui_api_v1 icon_api(IconHost& h){
+    vise_gameui_api_v1 ui{};ui.size=sizeof(ui);ui.available=1;ui.ctx=&h;
+    ui.map_sprite_add=add_sprite;ui.map_style_add=add_style;
+    ui.map_sprite_remove=remove_icon;ui.map_style_remove=remove_icon;
+    ui.map_row_add=add_row;ui.map_row_remove=remove_icon;ui.text_set=set_text;
+    return ui;
+}
+void check_icon(){
+    IconHost h;auto ui=icon_api(h);tft::MarkerIcon icon;
+    ui.size=offsetof(vise_gameui_api_v1,map_sprite_add);
+    icon.prepare(&ui,{},1);CHECK(icon.style()==tft::MarkerIcon::stockStyle&&h.sprites==0);
+    icon=tft::MarkerIcon{};ui=icon_api(h);h.failSprite=true;
+    icon.prepare(&ui,{},1);CHECK(!icon.ready()&&h.sprites==1&&h.styles==0);
+    icon.prepare(&ui,{},1);CHECK(h.sprites==1); // Bound retries.
+    h.failSprite=false;h.failStyle=true;
+    icon.prepare(&ui,{},5);CHECK(!icon.ready()&&h.sprites==2&&h.styles==1);
+    h.failStyle=false;
+    icon.prepare(&ui,{},5);CHECK(icon.ready()&&icon.style()==88&&h.sprites==2&&h.styles==2);
+    icon.prepare(&ui,{},5);CHECK(h.sprites==2&&h.styles==2&&h.rows==1); // No duplicate holds.
+    icon=tft::MarkerIcon{};h={};h.failRow=true;
+    icon.prepare(&ui,{},5);CHECK(!icon.ready()&&h.rows==1&&h.styles==0);
+    h.failRow=false;icon.prepare(&ui,{},5);CHECK(icon.ready()&&h.sprites==1&&h.rows==2);
+}
 int failedCreationsRemaining=0;
 bool groundReady=false,switching=false,pauseValue=false,mapWaypoint=false,interiorNearGrass=false;
 int mapCloseCalls=0;
@@ -93,16 +152,43 @@ vise_status_t VISE_CALL invoke(void*,uint64_t hash,vise_native_ctx_v1* c){
         }
     }else if(hash==N::MAP::BLIP_ADD_FOR_COORDS){
         CHECK(c->arg_count==3);
-        CHECK(c->args[0]==0xFA79D23Fu); // Require a drawable stock map style, not DEBUG_PINK.
+        CHECK(c->args[0]==expectedMarkerStyle);
         if(failedCreationsRemaining>0){--failedCreationsRemaining;return VISE_OK;}
         ++creations;c->returns[0]=static_cast<uint64_t>(creations);
-    }else if(hash==N::MAP::DOES_BLIP_EXIST){c->returns[0]=1;}
+    }else if(hash==N::MAP::DOES_BLIP_EXIST){
+        if(existenceUnavailable) return VISE_ERR_UNAVAILABLE;
+        c->returns[0]=c->args[0]!=static_cast<uint64_t>(missingBlip);
+    }
+    else if(hash==N::MAP::REMOVE_BLIP){++removals;*reinterpret_cast<int32_t*>(c->args[0])=0;}
+    else if(hash==N::MAP::_BLIP_SET_TEXT_BY_HASH){
+        CHECK(c->arg_count==2);
+        if(labelFailure) return VISE_ERR_UNAVAILABLE;
+        const auto key=static_cast<uint32_t>(c->args[1]);bool found=false;
+        for(std::size_t i=0;i<6;++i) if(key==tft::MarkerLabels::key(i)){lastLabels[i]=key;found=true;}
+        CHECK(found);++labelApplications;
+    }
+    else if(hash==N::MAP::SET_BLIP_SPRITE){CHECK(c->arg_count==3&&c->args[1]==77&&c->args[2]==0);++spriteChanges;}
     else if(hash==N::MAP::SET_BLIP_COORDS){++updates;}
     else{++unexpectedCalls;return VISE_ERR_NOT_SUPPORTED;}
     return VISE_OK;
 }
 }
 int main(){
+    check_icon();
+    CHECK(tft::MapAction::destination_label("Set Destination"));
+    CHECK(tft::MapAction::destination_label("SET DESTINATION"));
+    CHECK(tft::MapAction::destination_label("Remove Destination"));
+    CHECK(!tft::MapAction::destination_label("Destination reached"));
+    {tft::MapAction action;std::array<int32_t,6> handles{11,12,0,0,0,0};
+        std::array<bool,6> visits{true,false,false,false,false,false};
+        action.publish(handles,visits,false,false);
+        CHECK(!action.queue(0)&&!action.queue(99)&&!action.queue(12));
+        CHECK(action.queue(11)&&action.pending());CHECK(action.queue(11));
+        CHECK(action.take()==0&&!action.pending()&&action.take()==tft::no_region);
+        action.publish(handles,visits,true,false);CHECK(action.queue(12)&&action.take()==1);
+        action.publish(handles,visits,true,true);CHECK(action.queue(11)&&!action.pending());
+        action.publish(handles,visits,true,true,true);CHECK(action.pending());
+        action.publish(handles,visits,true,true,false);CHECK(!action.pending());}
     for(std::size_t i=0;i<tft::regions.size();++i)
         CHECK(tft::region_at(tft::regions[i].x,tft::regions[i].y)==i);
     CHECK(tft::region_at(50000,0)==tft::no_region);
@@ -196,6 +282,27 @@ int main(){
     pauseValue=true;mapWaypoint=true;mapPoint=*safePositions[0];
     registeredTick(registeredUser,.5);CHECK(mapCloseCalls==1&&!pauseValue);
     travel=tft::Travel{};travel.bind(host,&transition);mapWaypoint=false;
+    // Late UI availability upgrades in place; never delete markers for presentation changes.
+    IconHost iconHost;auto iconUi=icon_api(iconHost);
+    markerIcon.prepare(&iconUi,{},5);CHECK(markerIcon.ready());
+    markerLabels.prepare(&iconUi,5);CHECK(iconHost.texts==6);
+    markerLabels.prepare(&iconUi,5);CHECK(iconHost.texts==6);
+    for(std::size_t i=0;i<6;++i) for(std::size_t j=i+1;j<6;++j)
+        CHECK(tft::MarkerLabels::key(i)!=tft::MarkerLabels::key(j));
+    const auto before=blips;const auto createdBefore=creations;
+    expectedMarkerStyle=88;showAllMarkers=true;update_markers(position);
+    CHECK(blips==before&&creations==createdBefore&&removals==0&&labelApplications==6&&spriteChanges==6);
+    update_markers(position);CHECK(creations==createdBefore&&labelApplications==6&&spriteChanges==6);
+    // Confirmed deletion restores the same identity and display label.
+    missingBlip=blips[0];update_markers(position);
+    CHECK(blips[0]!=missingBlip&&creations==createdBefore+1&&labelApplications==7&&customIconApplied[0]);
+    for(std::size_t i=0;i<6;++i) CHECK(lastLabels[i]==tft::MarkerLabels::key(i));
+    existenceUnavailable=true;update_markers(position);
+    CHECK(creations==createdBefore+1);existenceUnavailable=false;
+    // Failed label assignment retries without creating duplicate blips.
+    labelFailure=true;markerLabelApplied[1]=false;update_markers(position);
+    CHECK(!markerLabelApplied[1]&&creations==createdBefore+1);
+    labelFailure=false;update_markers(position);CHECK(markerLabelApplied[1]&&labelApplications==8);
     CHECK(unexpectedCalls==0);
     vise_plugin_shutdown(&api);CHECK(registeredTick==nullptr);
     std::cout<<"Passed native region, ABI, persistence, ground/water/interior/roof validation, markers and shutdown checks\n";

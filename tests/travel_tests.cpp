@@ -1,8 +1,34 @@
 #include "../src/travel.hpp"
 #include "../src/map_close.hpp"
+#include "../src/map_action.hpp"
 #include <cstdlib>
 #include <iostream>
 #define CHECK(x) do {if(!(x)){std::cerr<<"Failed: " #x " line "<<__LINE__<<'\n';std::exit(1);}}while(false)
+
+namespace action_mock {
+using Click=void(*)(void*,const void*);
+using Binding=uint8_t(*)(void*,uint8_t,uint32_t);
+using Text=const char*(*)(void*,uint32_t,uint8_t);
+Click click=nullptr;Binding binding=nullptr;Text text=nullptr;
+int ordinaryClicks=0;
+void original_click(void*,const void*){++ordinaryClicks;}
+uint8_t original_binding(void* field,uint8_t value,uint32_t){
+    auto* byte=static_cast<uint8_t*>(field);const auto changed=static_cast<uint8_t>(*byte^value);*byte=value;return changed;
+}
+const char* original_text(void* table,uint32_t,uint8_t){return static_cast<const char*>(table);}
+uintptr_t original_route(void*,const void*,void*){return 0;}
+uintptr_t original_clear(void*,uint32_t,uint32_t,uint32_t){return 0;}
+vise_status_t VISE_CALL hook(void*,const vise_hook_desc_v1* desc,vise_handle_t* handle){
+    CHECK(desc->expected&&desc->expected_len>0);
+    if(desc->target_rva==0x2325400){click=reinterpret_cast<Click>(desc->detour);*desc->original=reinterpret_cast<void*>(&original_click);}
+    else if(desc->target_rva==0xB84C30){binding=reinterpret_cast<Binding>(desc->detour);*desc->original=reinterpret_cast<void*>(&original_binding);}
+    else if(desc->target_rva==0x375D280){text=reinterpret_cast<Text>(desc->detour);*desc->original=reinterpret_cast<void*>(&original_text);}
+    else if(desc->target_rva==0x22E0350) *desc->original=reinterpret_cast<void*>(&original_route);
+    else if(desc->target_rva==0x22ADAF0) *desc->original=reinterpret_cast<void*>(&original_clear);
+    else CHECK(false);
+    *handle={1,1};return VISE_OK;
+}
+}
 
 struct Fake {
     bool waypoint=false,paused=false,vehicle=false,dead=false,frozen=false,focus=false,scene=false;
@@ -43,9 +69,9 @@ struct Fake {
         ui.page_close=[](void*,uint64_t){return VISE_OK;};
         cover.available.store(true);travel.bind(vise::Host(&api),&cover);tick(); // Snapshot the current waypoint; no automatic travel on load.
     }
-    void tick(double dt=.5,bool testing=false){
+    void tick(double dt=.5,bool testing=false,std::size_t requested=tft::no_region){
         cover.tick(vise::game::NativeInvoker(vise::Host(&api)),&ui,vise::Host(&api));
-        travel.tick(dt,{1,0},{0,0,0},positions,markers,discovered,testing,&ui,false);
+        travel.tick(dt,{1,0},{0,0,0},positions,markers,discovered,testing,&ui,false,requested);
         if(autoPresent){
             vise_draw_api_v1 draw{};draw.size=sizeof(draw);draw.ctx=this;
             draw.viewport_width=1920;draw.viewport_height=1080;
@@ -173,6 +199,121 @@ int main(){
         CHECK(!d.update(true,a,true,350));CHECK(d.update(true,a,true,800));
         CHECK(d.update(true,a,true,1300));CHECK(!d.update(true,a,true,1800));
         CHECK(!d.update(false,a,true,1900));}
+    // Direct actions close the map without a waypoint or coordinate change.
+    {Fake f;tft::MapAction action;
+        f.menuEntry.component=reinterpret_cast<uintptr_t>(f.hud.data());
+        f.managerPointer=reinterpret_cast<uintptr_t>(f.manager.data());
+        const uintptr_t entries=reinterpret_cast<uintptr_t>(&f.menuEntry);const uint16_t count=1;
+        std::memcpy(f.manager.data()+0x20,&entries,sizeof(entries));
+        std::memcpy(f.manager.data()+0x28,&count,sizeof(count));f.hud[0x3A]=2;
+        f.api.target_image=[](void* p,vise_target_image_info_v1* image){auto& fixture=*static_cast<Fake*>(p);
+            image->base_address=reinterpret_cast<uintptr_t>(&fixture.managerPointer)-0x0999ABD8u;
+            image->image_size=0x0B06D000u;image->build=vise::view("1.0.2.1");return VISE_OK;};
+        f.api.register_hook=action_mock::hook;
+        f.api.unregister_hook=[](void*,vise_handle_t){return VISE_OK;};
+        action.publish(f.markers,f.discovered,false,false);
+        action.prepare(vise::Host(&f.api),&f.ui,.5);
+        CHECK(action_mock::click&&action_mock::binding&&action_mock::text);
+        std::array<uint8_t,0x200> controller{};
+        const auto imageBase=reinterpret_cast<uintptr_t>(&f.managerPointer)-0x0999ABD8u;
+        const auto vtable=imageBase+tft::MapAction::modelVtable;
+        std::memcpy(controller.data(),&vtable,sizeof(vtable));
+        const auto caller=imageBase+tft::MapAction::enabledBindingReturn;
+        std::array<char,64> words{};std::memcpy(words.data(),"Set Destination",16);
+        int32_t selected=99;std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        const auto early=imageBase+tft::MapAction::earlyBindingReturn;
+        // A same-value setter is a no-op, even if the selection changed.
+        // Only fetch text when the original setter actually changes state.
+        const auto dest=imageBase+tft::MapAction::destinationBindingReturn;
+        std::array<char,64> remove{};std::memcpy(remove.data(),"Remove Destination",19);
+        std::string_view cached="Set Destination";
+        auto highlight=[&](int32_t handle,bool expectChange,std::string_view expected){
+            std::memcpy(controller.data()+0x7C,&handle,sizeof(handle));
+            auto* field=controller.data()+0x156;
+            CHECK(action.binding_value(field,0,dest+1)==0);
+            const auto value=action.binding_value(field,0,dest);
+            const bool changed=action_mock::original_binding(field,value,0)!=0;
+            CHECK(changed==expectChange);
+            if(changed) cached=action_mock::text(value?remove.data():words.data(),0,0);
+            CHECK(action.binding_value(controller.data()+0x150,1,caller)==1);
+            CHECK(cached==expected&&f.pages==0&&!f.waypoint&&!action.pending());
+        };
+        highlight(99,false,"Set Destination");
+        highlight(f.markers[0],true,"Fast Travel");
+        highlight(f.markers[0],false,"Fast Travel");
+        highlight(99,true,"Set Destination");
+        highlight(99,false,"Set Destination");
+        CHECK(action.binding_value(controller.data()+0x156,1,dest)==1);
+        // No callback for an unrecognized translation. Restore on the next update.
+        selected=f.markers[0];std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        CHECK(action.binding_value(controller.data()+0x156,0,dest)==1);
+        CHECK(action.binding_value(controller.data()+0x156,0,dest)==0);
+        selected=99;std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        CHECK(action.binding_value(controller.data()+0x156,0,dest)==0);
+        CHECK(action.binding_value(controller.data()+0x152,0,early)==0);
+        selected=f.markers[0];std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        CHECK(std::string_view(action_mock::text(words.data(),0,0))=="Fast Travel");
+        selected=99;std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        CHECK(action.binding_value(controller.data()+0x150,0,caller)==0);
+        CHECK(action_mock::text(words.data(),0,0)==words.data());
+        action_mock::click(controller.data(),nullptr);CHECK(action_mock::ordinaryClicks==1&&!action.pending());
+        selected=f.markers[0];std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        CHECK(action.binding_value(controller.data()+0x150,0,caller)==1);
+        CHECK(action.binding_value(controller.data()+0x150,0,caller+1)==0); // Other boolean callers untouched.
+        CHECK(action.binding_value(controller.data()+0x151,0,caller)==0); // Other model properties untouched.
+        CHECK(std::string_view(action_mock::text(words.data(),0,0))=="Fast Travel");
+        selected=99;std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        CHECK(action_mock::text(words.data(),0,0)==words.data());
+        selected=f.markers[0];std::memcpy(controller.data()+0x7C,&selected,sizeof(selected));
+        for(int attempt=1;attempt<=2;++attempt){
+            f.hud[0x3A]=2;
+            action_mock::click(controller.data(),nullptr);
+            const auto request=action.take();
+            CHECK(request==0&&action_mock::ordinaryClicks==1);
+            action_mock::click(controller.data(),nullptr);
+            CHECK(!action.pending()&&action_mock::ordinaryClicks==1);
+            f.tick(.05,false,request);
+            CHECK(f.travel.needs_direct_map_close());
+            action.publish(f.markers,f.discovered,false,f.travel.busy(),true);
+            action_mock::click(controller.data(),nullptr);
+            CHECK(action.take()==tft::no_region&&action_mock::ordinaryClicks==1);
+            f.hud[0x3A]=1;
+            f.tick();CHECK(f.pages==attempt&&!f.waypoint);
+            f.answer=2;f.tick();CHECK(!f.travel.busy());
+            action.publish(f.markers,f.discovered,false,f.travel.busy());
+        }
+        CHECK(action.binding_value(controller.data()+0x150,0,caller)==0);
+        CHECK(action_mock::text(words.data(),0,0)==words.data());
+        action_mock::click(controller.data(),nullptr);CHECK(action_mock::ordinaryClicks==2);
+        const auto dispatch=imageBase+tft::MapAction::destinationReturn;
+        CHECK(!action.consume_click(controller.data(),dispatch));
+        controller[0xB0]=controller[0xB1]=1;
+        CHECK(!action.consume_click(controller.data(),dispatch+1));
+        CHECK(action.consume_click(controller.data(),dispatch)&&action.take()==0);
+        action.stop(vise::Host(&f.api));}
+    {tft::MapCloseDecision d;
+        CHECK(!d.update(true,{},false,0));
+        CHECK(d.update(true,{},false,10,true));
+        CHECK(!d.update(true,{},false,100,true));
+        CHECK(d.update(true,{},false,500,true));
+        CHECK(d.update(true,{},false,1000,true));
+        CHECK(!d.update(true,{},false,1500,true));
+        CHECK(!d.update(false,{},false,1600,false));
+        CHECK(d.update(true,{},false,1700,true));}
+    {Fake f;f.tick(.5,false,0);CHECK(f.pages==1&&!f.waypoint);
+        f.answer=2;f.tick();CHECK(!f.travel.busy()&&f.moves==0);
+        f.tick(.5,false,0);CHECK(f.pages==2); // Repeated click: no route reset required.
+        f.confirm();f.untilMove();f.untilIdle();CHECK(f.moves==1&&!f.frozen);}
+    {Fake f;f.paused=true;f.tick(.5,false,0);
+        CHECK(f.travel.needs_direct_map_close()&&f.mapCloseCalls==0&&f.pages==0);
+        f.paused=false;f.tick();CHECK(f.pages==1&&!f.travel.needs_direct_map_close());}
+    {Fake f;f.discovered[0]=false;f.tick(.5,false,0);CHECK(f.pages==0&&!f.travel.busy());}
+    {Fake f;f.markers[0]=0;f.tick(.5,false,0);CHECK(f.pages==0&&!f.travel.busy());}
+    {Fake f;f.vehicle=true;f.tick(.5,false,0);CHECK(f.pages==0&&!f.travel.busy());}
+    {Fake f;f.waypoint=true;f.point={10000,10000,5};f.tick(.5,false,0);
+        CHECK(f.pages==1);f.confirm();f.untilMove();f.untilIdle();
+        CHECK(f.moves==1&&f.waypoint); // Do not clear an unrelated existing route.
+    }
     // Full-screen map component observed live (distinct from pause-menu list).
     // Actual menu visible while the generic game-pause native says false.
     // Read the HUD snapshot, request close, then wait for visibility to clear.

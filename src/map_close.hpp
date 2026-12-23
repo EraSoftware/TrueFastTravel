@@ -33,18 +33,19 @@ inline std::optional<vise::Vec3> render_waypoint(vise::Host host) noexcept {
     return menu_read(coordinate+code[4],point)&&vise::game::is_finite(point)?std::optional{point}:std::nullopt;
 }
 struct MapCloseDecision {
-    bool observed=false,lastActive=false,pending=false;
+    bool observed=false,lastActive=false,pending=false,lastExplicit=false;
     vise::Vec3 last{};
     unsigned pulses=0;
     uint64_t next=0;
-    bool update(bool open,std::optional<vise::Vec3> point,bool eligible,uint64_t now) noexcept {
+    bool update(bool open,std::optional<vise::Vec3> point,bool eligible,uint64_t now,bool explicitRequest=false) noexcept {
+        const bool pressed=explicitRequest&&!lastExplicit;lastExplicit=explicitRequest;
         const bool active=point.has_value();
         const double dx=active?static_cast<double>(point->x)-last.x:0;
         const double dy=active?static_cast<double>(point->y)-last.y:0;
         const bool changed=observed&&(active!=lastActive||(active&&dx*dx+dy*dy>.25));
         observed=true;lastActive=active;if(active)last=*point;
-        if(!open||!eligible){pending=false;pulses=0;return false;}
-        if(changed){pending=true;pulses=0;next=now;}
+        if(!open||(!eligible&&!explicitRequest)){pending=false;pulses=0;return false;}
+        if(changed||pressed){pending=true;pulses=0;next=now;}
         if(!pending||pulses>=3||now<next)return false;
         ++pulses;next=now+450;return true;
     }
@@ -62,7 +63,7 @@ struct MapCloser {
         std::lock_guard<std::mutex> lock(mutex);points=p;busy=active;
         for(size_t i=0;i<6;++i)eligible[i]=blips[i]!=0&&(testing||unlocked[i]);
     }
-    void frame(vise::Host host){
+    void frame(vise::Host host,bool explicitRequest=false){
         const auto now=GetTickCount64();
         if(keyHeld&&now>=releaseAt){
             INPUT input{};input.type=INPUT_KEYBOARD;input.ki.wVk=VK_ESCAPE;input.ki.dwFlags=KEYEVENTF_KEYUP;
@@ -77,7 +78,7 @@ struct MapCloser {
                 if(dx*dx+dy*dy<=64){match=true;break;}
             }
         }
-        if(!decision.update(menu&&*menu,point,match,now)||keyHeld)return;
+        if(!decision.update(menu&&*menu,point,match,now,explicitRequest)||keyHeld)return;
         DWORD pid=0;GetWindowThreadProcessId(GetForegroundWindow(),&pid);
         if(pid!=GetCurrentProcessId()||(GetAsyncKeyState(VK_ESCAPE)&0x8000))return;
         INPUT input{};input.type=INPUT_KEYBOARD;input.ki.wVk=VK_ESCAPE;

@@ -1,24 +1,21 @@
-# TrueFastTravel 0.1 ALPHA
+# TrueFastTravel 0.2.0
 
-First public release of the native VISE ASI mod for game build 1.0.2.1.
+## What's new in 0.2.0
 
-## Included
+- Look for the two-arrow signpost and the **Travel Point** category at the same six locations.
+- Highlight a Travel Point to see **Fast Travel** immediately. Select it to open **Confirm / Deny**. You can deny and select the same point again without resetting a waypoint.
+- Ordinary map markers keep their usual destination action. Direct travel preserves an unrelated GPS route.
 
-- Six regional fast-travel destinations, persistent discovery and configurable alpha visibility.
-- Automatic map closing after setting a waypoint on a fast-travel marker.
-- Black confirmation with centered destination text and lower-right Confirm/Deny choices.
-- Covered destination loading, physical placement checks and arrival warm-up.
-- Seventeen shuffled scenic images read from each user's own game installation, upscaled in memory.
-- Inspectable C++ source, MIT license for original code, retained third-party licenses, build instructions and tests.
+## How we fixed it
 
-## Install
+**Missing markers.** The custom category used a visibility key the normal map didn't recognize. We kept the category and gave the signposts a stock visibility parent. Each point has a stable name from `travelmark01` through `travelmark06`. Existing markers update in place, and the mod recreates a marker only after confirming it is missing.
 
-Download **TrueFastTravel-0.1-ALPHA.zip**, close the game, and extract into your VISE directory. On the tested Larp host, extract into `<Larp installation>\bin\`, resulting in `bin\plugins\TrueFastTravel.asi`. Keep your existing `TrueFastTravel.ini`.
+**Repeat trips and disabled buttons.** We traced the map's set and clear actions to the button handler. Eligible Travel Points now open confirmation directly and stay selectable even when GPS routing would disable the button. Duplicate presses during confirmation no longer set a route.
 
-**Tested dependencies:** Windows x64, game build 1.0.2.1, LarpMoreBetter 0.8.1 and VISE 0.9.5. No Python or development tools are needed to play.
+**The wrong caption on first selection.** The map could reuse its cached “Set Destination” text until after a trip. We changed the button's display state on first highlight so the game requests the caption again. The mod supplies “Fast Travel” for eligible Travel Points. This behavior was confirmed in-game with English captions.
 
-All six destinations are visible by default for alpha testing. For discovery-only play, set `[testing] show_all_markers=0` in the INI while the game is closed. Travel is on foot only.
+## Installation
 
-No game artwork, fonts, archives, executable, personal settings or progress files are distributed. The source is available in the repository and GitHub's automatic source archives. See README.md for complete installation, controls, limitations and build instructions.
+Close the game and extract **TrueFastTravel-0.2.0.zip** into the VISE directory. Keep your existing **TrueFastTravel.ini** to preserve discovery and cached locations. Load a save and open the map on foot.
 
-This is a public relabel of the tested internal 0.12.1 build. The release is marked as a prerelease because it remains an alpha.
+Tested on Windows x64 with game build 1.0.2.1, LarpMoreBetter 0.8.1 and VISE 0.9.5. All six points remain visible by default. Set `show_all_markers=0` under `[testing]` for discovery mode.

@@ -11,4 +11,4 @@
 - `tests/`: fake-host tests; optional local artwork checks are separate from default CTest.
 - `tools/package.py`: x64 ASI/export validation and distribution packaging. No local game assets, research inputs or INI progress are packaged.
 
-The display version is 0.1 ALPHA, numeric CMake version 0.1.0. This is a public relabel of the tested internal 0.12.1 implementation; the alpha visibility default is unchanged.
+Version 0.2.0 uses the [map action](MAP_ACTION.md) for direct selection and keeps waypoint detection as a fallback. The signpost is embedded in the ASI. The default visibility setting is unchanged.

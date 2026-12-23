@@ -41,7 +41,7 @@ with ZipFile(output, 'w', ZIP_DEFLATED) as archive:
         'Tested Larp host: extract into <Larp installation>\\bin\\.\n'
         'Result: <Larp installation>\\bin\\plugins\\TrueFastTravel.asi\n'
         'Keep your existing TrueFastTravel.ini. No INI/progress file is bundled.\n'
-        'Start the game, load a save, and Set Waypoint on a fast-travel marker.\n'
+        'Start the game, load a save, open the map on foot and choose Fast Travel on a Travel Point.\n'
         'See README.md for dependencies, controls, discovery mode and limitations.\n')
 with ZipFile(output) as archive:
     assert archive.testzip() is None

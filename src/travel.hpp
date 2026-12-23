@@ -15,6 +15,7 @@ public:
     bool busy() const noexcept {return phase_!=Phase::idle;}
     bool blocks_map_close() const noexcept {return phase_==Phase::cover||phase_==Phase::loading||phase_==Phase::settling||phase_==Phase::cleanup;}
     Phase phase() const noexcept {return phase_;}
+    bool needs_direct_map_close() const noexcept {return direct_&&phase_==Phase::close_map;}
     void cancel(const vise_gameui_api_v1* ui,const char* reason){
         if(page_&&ui&&ui->page_close&&ui->page_close(ui->ctx,page_)==VISE_OK) page_=0;
         if(!page_&&transition_) transition_->confirmation.hide();
@@ -22,12 +23,13 @@ public:
         if(focus_&&native_.invoke_void(vise::natives::STREAMING::CLEAR_FOCUS)) focus_=false;
         if(frozen_&&native_.invoke_void(vise::natives::ENTITY::FREEZE_ENTITY_POSITION,ped_,false)) frozen_=false;
         phase_=page_||scene_||focus_||frozen_?Phase::cleanup:Phase::idle;age_=0;ready_=0;
+        direct_=false;
         if(phase_==Phase::idle&&transition_) transition_->hide();
         if(reason&&*reason) message(ui,reason);
     }
     void tick(double dt,vise::NativeHandle player,vise::Vec3 current,const Positions& positions,
         const std::array<int32_t,regions.size()>& markers,const std::array<bool,regions.size()>& unlocked,
-        bool testing,const vise_gameui_api_v1* ui,bool placementActive){
+        bool testing,const vise_gameui_api_v1* ui,bool placementActive,std::size_t requested=no_region){
         using namespace vise;
         namespace N=vise::natives;
         if(!std::isfinite(dt)||dt<0) return;
@@ -65,7 +67,8 @@ public:
                 ready_=loaded&&*loaded&&collision&&*collision?ready_+1:0;
                 if((age_>=3.&&ready_>=3)||age_>=20.){
                     host_.log(VISE_LOG_INFO,"TrueFastTravel arrival warm-up finished after "+std::to_string(age_)+" seconds");
-                    cancel(ui,"");native_.invoke_void(N::MAP::SET_WAYPOINT_OFF);
+                    const bool clearWaypoint=!direct_;
+                    cancel(ui,"");if(clearWaypoint) native_.invoke_void(N::MAP::SET_WAYPOINT_OFF);
                     message(ui,(std::string("Arrived in ")+regions[index_].name).c_str());
                 }
                 return;
@@ -110,21 +113,30 @@ public:
             phase_=Phase::settling;age_=0;ready_=0;return;
         }
 
-        const auto active=native_.try_call<bool>(N::MAP::IS_WAYPOINT_ACTIVE);
-        if(!active) return;
+        if(phase_==Phase::idle&&requested<positions.size()&&positions[requested]&&markers[requested]&&
+            (testing||unlocked[requested])){
+            index_=requested;destination_=*positions[index_];direct_=true;
+            phase_=Phase::close_map;age_=0;mapCloseRequested_=false;
+            host_.log(VISE_LOG_INFO,std::string("TrueFastTravel direct map action: ")+regions[index_].name);
+        }
+        bool changed=false;
         std::optional<Vec3> waypoint;
-        if(*active) waypoint=native_.try_call<Vec3>(N::MAP::_GET_WAYPOINT_COORDS);
-        if(*active&&(!waypoint||!vise::game::is_finite(*waypoint))) return;
-        const bool changed=observed_&&(*active!=lastActive_||
-            (waypoint&&xy_distance_sq(*waypoint,lastWaypoint_)>.25));
-        observed_=true;lastActive_=*active;
-        if(waypoint) lastWaypoint_=*waypoint;
+        if(!direct_){
+            const auto active=native_.try_call<bool>(N::MAP::IS_WAYPOINT_ACTIVE);
+            if(!active) return;
+            if(*active) waypoint=native_.try_call<Vec3>(N::MAP::_GET_WAYPOINT_COORDS);
+            if(*active&&(!waypoint||!vise::game::is_finite(*waypoint))) return;
+            changed=observed_&&(*active!=lastActive_||
+                (waypoint&&xy_distance_sq(*waypoint,lastWaypoint_)>.25));
+            observed_=true;lastActive_=*active;
+            if(waypoint) lastWaypoint_=*waypoint;
+        }
 
         if(phase_!=Phase::idle){
             if(!positions[index_]||(!testing&&!unlocked[index_])||markers[index_]==0){
                 cancel(ui,"Fast travel cancelled: marker unavailable");return;
             }
-            if(!waypoint||xy_distance_sq(*waypoint,destination_)>64){cancel(ui,"Fast travel cancelled");return;}
+            if(!direct_&&(!waypoint||xy_distance_sq(*waypoint,destination_)>64)){cancel(ui,"Fast travel cancelled");return;}
             if(age_>60){cancel(ui,"Fast travel confirmation expired");return;}
         }
         if(phase_==Phase::confirm){
@@ -153,6 +165,12 @@ public:
         if(!paused) {cancel(ui,"Fast travel cancelled: map state unavailable");return;}
         if(*paused){
             if(phase_==Phase::close_map){
+                if(direct_){
+                    // The render watcher can close the map even when usable
+                    // script ticks stop, without needing a waypoint change.
+                    if(age_>=3) cancel(ui,"Fast travel cancelled: map did not close");
+                    return;
+                }
                 if(!mapCloseRequested_){
                     // VISE's 1.0.2.1 UIApps audit: zero args, boolean return.
                     // This is only reached for a newly selected eligible marker.
@@ -190,6 +208,7 @@ public:
         (void)current;
     }
 private:
+    bool direct_=false;
     bool mapCloseRequested_=false;
     static double xy_distance_sq(vise::Vec3 a,vise::Vec3 b) noexcept {
         const double x=static_cast<double>(a.x)-b.x,y=static_cast<double>(a.y)-b.y;

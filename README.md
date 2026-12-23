@@ -1,24 +1,25 @@
-# TrueFastTravel — 0.1 ALPHA
+# TrueFastTravel — 0.2.0
 
-[Download 0.1 ALPHA](https://github.com/EraSoftware/TrueFastTravel/releases/tag/v0.1-alpha) | [Installation](#installation) | [Source code](src)
+[Download 0.2.0](https://github.com/EraSoftware/TrueFastTravel/releases/tag/v0.2.0) | [Installation](#installation) | [Source code](src)
 
 A native Windows x64 **VISE ASI mod for game build 1.0.2.1** that adds regional fast travel through the pause map. Source code, tests, and build instructions are included.
 
-**First public alpha.** The tested setup is **LarpMoreBetter 0.8.1 with VISE 0.9.5**. Other builds and loaders are unverified. Several native and UI layouts are specific to game build 1.0.2.1.
+The tested setup is **LarpMoreBetter 0.8.1 with VISE 0.9.5**. Other builds and loaders are unverified. Several native and UI layouts are specific to game build 1.0.2.1.
 
 ## Features
 
-- One fast-travel destination in each of six regions: **Leonida Keys, Vice City, Port Gellhorn, Mount Kalaga National Park, Grassrivers, and Ambrosia**. Markers currently use stock safehouse icons.
+- One fast-travel destination in each of six regions: **Leonida Keys, Vice City, Port Gellhorn, Mount Kalaga National Park, Grassrivers, and Ambrosia**. Markers use a custom two-arrow road sign, with stock safehouse icons as a fallback when custom sprites are unavailable.
+- Markers are labeled **Travel Point** and use stable internal text keys `travelmark01` through `travelmark06`, in the region order above. These keys are restored when a missing marker is recreated; they do not make game blips immune to deletion. A custom Travel Point map filter requires VISE's map-row API, and custom labels require its text-registration API. The category keeps an explicit stock visibility parent so the markers can appear on the normal map as well as in their own filter row.
 - Persistent discovery: entering an approximate region records it as visited. Region borders use approximate nearest-center boundaries, not official game region polygons.
-- Set a waypoint on a fast-travel marker to close the map automatically and open confirmation. The black screen shows **Fast Traveling to Location** in the center, with Confirm/Deny choices at the lower right.
+- Choose **Fast Travel** on a Travel Point to close the map and open confirmation directly. The English caption appears on first selection. Other map markers keep their normal destination action. If the build-specific action hooks are unavailable, setting a waypoint on a Travel Point remains the fallback. The black confirmation screen shows **Fast Traveling to Location** in the center, with Confirm/Deny choices at the lower right.
 - The installed game's UI font atlas is used when available. Controller confirmation, Enter/Escape, and clicks on the displayed choices are supported.
 - Covered destination streaming, collision and ground validation, and a covered arrival warm-up. Ground height is detected automatically. The mod checks outdoor collision, water, roofs, and standing clearance before moving the player.
 - Seventeen shuffled scenic loading images read from the user's own installation and upscaled in memory. The pool cycles before reshuffling and avoids consecutive repeats.
 - Discovery, visibility settings, and validated destination positions are saved in `TrueFastTravel.ini` beside the ASI.
 
-Travel is limited to the six destinations, rather than arbitrary map positions. It supports travel **on foot**; leave your vehicle first. There is **no road-distance requirement** in this alpha.
+Travel is limited to the six destinations, rather than arbitrary map positions. It supports travel **on foot**; leave your vehicle first. There is **no road-distance requirement** in this version.
 
-### Alpha visibility default
+### Marker visibility default
 
 **All six destinations are visible and usable by default for testing.** This does not mark every region as discovered: real visits are still recorded independently.
 
@@ -49,7 +50,7 @@ The runtime is a single `.asi` file using Windows system libraries and a statica
 ## Installation
 
 1. Set up the supported host and VISE first, then close the game.
-2. Download **TrueFastTravel-0.1-ALPHA.zip** from this repository's Releases page. **Code > Download ZIP** downloads source code, not a compiled mod.
+2. Download **TrueFastTravel-0.2.0.zip** from this repository's Releases page. **Code > Download ZIP** downloads source code, not a compiled mod.
 3. Extract the release into your host's VISE directory. For the tested Larp installation, this is `<Larp installation>\bin\`.
 4. Verify the resulting path:
 
@@ -71,14 +72,14 @@ To uninstall, close the game and remove `TrueFastTravel.asi`. Remove its INI onl
 ## How to use
 
 1. Leave your vehicle and open the pause map.
-2. Use **Set Waypoint** on a TrueFastTravel safehouse marker. Hovering or highlighting an icon does not trigger travel.
+2. Select a **Travel Point** signpost and press the destination button. The intended English caption is **Fast Travel**. Hovering or highlighting an icon does not trigger travel.
 3. The map closes and the confirmation names your destination.
 4. Choose **Confirm** with the normal controller confirm action, Enter, or the displayed mouse option. Choose **Deny** with the normal cancel action, Escape, or the displayed Deny option.
 5. Wait for destination loading and the arrival warm-up to finish.
 
-Only a newly changed eligible waypoint triggers the flow. If it was already set, remove it and set it again. Ordinary waypoints elsewhere do not trigger travel.
+Direct activation supports selecting the same point again after Deny. The waypoint fallback requires a newly changed eligible waypoint. Ordinary waypoints elsewhere do not trigger travel.
 
-## Alpha limits and troubleshooting
+## Limits and troubleshooting
 
 - Only the tested game build and host/loader versions are verified. Native signatures and UI layouts can change between builds.
 - Region borders and placement are approximate. Grassrivers may adjust up to 8 metres from its configured anchor to find outdoor standing space.
@@ -92,7 +93,7 @@ Only a newly changed eligible waypoint triggers the flow. If it was already set,
 
 **Missing artwork:** verify the original game directory and UI texture store are available. The black fallback is expected on decode/upload failure. Cubic upscaling improves interpolation but cannot restore detail missing from the 1024x512 originals.
 
-**No confirmation:** use Set Waypoint on the actual marker, and reset an unchanged existing waypoint. Consult selected-region and map-close messages in the log.
+**No confirmation:** select Fast Travel on the signpost while on foot. If the direct action is unavailable, try setting a new waypoint on the marker. Consult selected-region and map-close messages in the log.
 
 Report issues with mod, host, VISE and game-build versions, destination, reproduction steps and relevant log lines. Redact personal paths and private data. Do not upload game files or assets.
 
